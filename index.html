@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz grades armée belge</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="description" content="Quiz pour étudier les grades et insignes de la Défense belge : Terre, Air, Marine.">
+<meta name="claude:search" content="Application de révision des grades de la Défense belge : un quiz montre l'insigne d'un grade et on tape son nom, ou on choisit l'insigne correspondant à un nom. Modes Composante Terre, Air, Marine ou mélange, plus un onglet liste et un tableau comparatif par rang OTAN. Style militaire olive, insignes dessinés façon tenue de combat.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0e6,#14170f);--card:light-dark(#fff,#1f2418);--ink:light-dark(#1b1f14,#e9ecdf);--mut:light-dark(#5d6450,#a4ab95);--line:light-dark(#d5d9c8,#343b2a);--olive:#4b5a2a;--air:#2e5d8f;--sea:#1d2b4a;--acc:#c8102e;--ok:#2f7d32;--ko:#c8102e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--olive);color:#f3f1e4}
+.hin{max-width:1100px;margin:auto;padding:18px 16px 0;display:flex;flex-wrap:wrap;align-items:end;gap:12px 24px;justify-content:space-between}
+header h1{margin:0 0 14px;font-size:clamp(30px,5vw,44px);font-weight:700}
+header h1 small{display:block;font:500 15px Barlow,sans-serif;opacity:.8;margin-top:6px}
+.tabs{display:flex;gap:4px}
+.tabs button{border:0;background:transparent;color:#f3f1e4;padding:12px 20px;min-height:44px;font:700 19px "Barlow Condensed",sans-serif;letter-spacing:.02em;border-radius:8px 8px 0 0;opacity:.8}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+</style>
+<header><div class="hin">
+<h1>Grades de la Défense belge<small>Terre · Air · Marine : insigne ↔ nom</small></h1>
+<nav class="tabs" role="tablist">
+<button id="tQuiz" role="tab" aria-selected="true">Quiz</button>
+<button id="tList" role="tab" aria-selected="false">Liste</button>
+</nav></div></header>
+
+<style>
+main{max-width:1100px;margin:auto;padding:20px 16px 40px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:14px}
+.bar .lab{font-size:13px;color:var(--mut);font-weight:600;width:100%;margin-bottom:-4px}
+.grp{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.T[aria-pressed=true]{background:var(--olive);border-color:var(--olive);color:#fff}
+.chip.A[aria-pressed=true]{background:var(--air);border-color:var(--air);color:#fff}
+.chip.M[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+.chip.X[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.settings{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:18px}
+.settings details summary{cursor:pointer;font-weight:600;color:var(--mut);font-size:14px;min-height:32px}
+.quiz{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:720px){.quiz{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;place-items:center;position:relative}
+.stage .badge{position:absolute;top:12px;left:12px;font:700 13px Barlow,sans-serif;color:#fff;padding:3px 10px;border-radius:999px}
+.stage svg.big{width:min(190px,60vw);height:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.18))}
+.prompt{font:700 clamp(26px,4vw,36px) "Barlow Condensed",sans-serif;text-align:center;padding:40px 6px}
+.side h2{margin:0 0 6px;font-size:30px}
+.side p.q{margin:0 0 14px;color:var(--mut)}
+.ans{display:flex;gap:8px}
+.ans input{flex:1;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:var(--card);min-height:50px}
+.ans input:focus{border-color:var(--ink);outline:0}
+.btn{border:0;border-radius:10px;padding:12px 18px;min-height:48px;font-weight:600;background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.fb{margin-top:16px;border-radius:12px;padding:14px 16px;display:none}
+.fb.ok{display:block;background:color-mix(in srgb,var(--ok) 14%,var(--card));border-left:6px solid var(--ok)}
+.fb.ko{display:block;background:color-mix(in srgb,var(--ko) 12%,var(--card));border-left:6px solid var(--ko)}
+.fb b.big{font:700 24px "Barlow Condensed",sans-serif;display:block}
+.fb .meta{color:var(--mut);font-size:14px;margin-top:4px}
+.picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.picks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pick{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px;display:grid;place-items:center}
+.pick svg{width:100%;max-width:100px;height:auto}
+.pick.good{border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 35%,transparent)}
+.pick.bad{border-color:var(--ko);opacity:.75}
+.stats{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;min-width:90px}
+.stat b{font:700 28px "Barlow Condensed",sans-serif;display:block}
+.stat span{font-size:13px;color:var(--mut)}
+.hint{font-size:14px;color:var(--mut);margin-top:8px;min-height:21px}
+</style>
+<main>
+<section id="pQuiz">
+<div class="settings">
+ <div class="bar"><span class="lab">Composante</span><div class="grp" id="brQ"></div></div>
+ <div class="bar"><span class="lab">Catégories</span><div class="grp" id="catQ"></div></div>
+ <div class="bar"><span class="lab">Sens du quiz</span><div class="grp" id="dirQ"></div></div>
+</div>
+<div class="quiz">
+ <div class="stage" id="stage"></div>
+ <div class="side">
+  <h2 id="qTitle">Quel est ce grade ?</h2>
+  <p class="q" id="qSub">Tape le nom du grade puis Entrée. Majuscules, accents et tirets n'ont pas d'importance.</p>
+  <div id="qBody"></div>
+  <div class="fb" id="fb"></div>
+  <div class="stats">
+   <div class="stat"><b id="sOk">0</b><span>Bonnes</span></div>
+   <div class="stat"><b id="sKo">0</b><span>Erreurs</span></div>
+   <div class="stat"><b id="sStreak">0</b><span>Série</span></div>
+   <div class="stat"><b id="sRev">0</b><span>À revoir</span></div>
+  </div>
+  <div class="row"><button class="btn ghost" id="reset">Remettre les stats à zéro</button></div>
+ </div>
+</div>
+</section>
+
+<style>
+#pList{display:none}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.gcard svg{width:84px;height:auto}
+.gcard h3{margin:8px 0 2px;font:700 19px "Barlow Condensed",sans-serif}
+.gcard .nl{font-size:13px;color:var(--mut);font-style:italic}
+.gcard .tg{font-size:12px;color:var(--mut);margin-top:4px}
+.gcard.hid h3,.gcard.hid .nl,.gcard.hid .tg{filter:blur(7px);user-select:none}
+.gcard.hid{cursor:pointer}
+.sect{font:700 22px "Barlow Condensed",sans-serif;margin:22px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+.cmp{width:100%;border-collapse:collapse}
+.cmp th{font:700 17px "Barlow Condensed",sans-serif;text-align:left;padding:8px;border-bottom:2px solid var(--line)}
+.cmp td{vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}
+.cmp td.n{font:700 16px "Barlow Condensed",sans-serif;white-space:nowrap}
+.mini{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.mini svg{width:40px;height:auto;flex:none}
+.mini span{font-size:14px;font-weight:600}
+.cmp.hid .mini span{filter:blur(6px)}
+.note{font-size:13px;color:var(--mut);margin-top:26px;max-width:75ch}
+</style>
+<section id="pList">
+ <div class="settings">
+  <div class="bar"><span class="lab">Afficher</span><div class="grp" id="brL"></div></div>
+  <div class="bar"><span class="lab">Mode révision</span><div class="grp"><button class="chip" id="hide" aria-pressed="false">Cacher les noms (clic pour révéler)</button></div></div>
+ </div>
+ <div id="listOut"></div>
+ <p class="note">Insignes reproduits de façon schématique d'après le modèle de tenue de combat (fond sable), selon les tableaux de l'article Wikipédia « Grades de l'armée belge » (arrêté royal du 28 février 2007). La Composante médicale utilise les mêmes grades et insignes que la Composante Terre. En cas de doute, ton support de cours fait foi.</p>
+</section>
+</main>
+
+<script>
+{
+const TAN='#b89f84',K='#141414',W='#f7f6ef';
+const star=(cx,cy,r,f=K)=>{const p=a=>a.map(d=>{const t=(d-90)*Math.PI/180;return (cx+r*Math.cos(t)).toFixed(1)+','+(cy+r*Math.sin(t)).toFixed(1)}).join(' ');return `<polygon points="${p([0,120,240])}" fill="${f}"/><polygon points="${p([60,180,300])}" fill="${f}"/>`};
+const chev=(y,c=K,sw=6,x1=16,x2=84,d=20)=>`<polyline points="${x1},${y+d} 50,${y} ${x2},${y+d}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linejoin="miter"/>`;
+const shield=(y,c,dbl,st)=>`<path d="M16,${y+20} L50,${y} L84,${y+20} A34,34 0 0 1 16,${y+20}" fill="none" stroke="${c}" stroke-width="6" stroke-linejoin="miter"/>`+(dbl?`<path d="M77,${y+27} A27,27 0 0 1 23,${y+27}" fill="none" stroke="${c}" stroke-width="4"/>`:'')+(st?star(50,y+34,8):'');
+const tri=y=>`<path d="M16,${y+20} L50,${y} L84,${y+20} Z" fill="none" stroke="${K}" stroke-width="6" stroke-linejoin="miter"/>`;
+const wrap=(inner,fr)=>`<svg viewBox="0 0 100 170" xmlns="http://www.w3.org/2000/svg" role="img"><rect x="3" y="3" width="94" height="164" rx="8" fill="${TAN}" stroke="${fr}" stroke-width="3"/>${inner}</svg>`;
+
+function land(s){let o='';
+ if(s.k==='gen'){o+=`<rect x="11" y="11" width="78" height="148" fill="none" stroke="${K}" stroke-width="6"/>`;const y0=85-(s.n-1)*15;for(let i=0;i<s.n;i++)o+=star(50,y0+i*30,12);return o}
+ if(s.k==='sup'){for(let i=0;i<s.n;i++)o+=star(50,38+i*30,12);o+=`<rect x="26" y="${38+s.n*30-8}" width="48" height="8" fill="${K}"/>`;return o}
+ if(s.k==='cdt'){o+=`<rect x="26" y="20" width="48" height="5" fill="${K}"/>`;for(let i=0;i<3;i++)o+=star(50,50+i*30,12);return o}
+ if(s.k==='sub'){for(let i=0;i<s.n;i++)o+=star(50,40+i*30,12);return o}
+ let y=30;for(const t of s.i){
+  if(t==='c'){o+=chev(y);y+=11}else if(t==='w'){o+=chev(y,W);y+=11}else if(t==='g'){y+=12}
+  else if(t==='st'){o+=star(50,y+30,9)}else if(t==='T'){o+=tri(y)}
+  else if(t==='S1')o+=shield(y,K,0,1);else if(t==='S2')o+=shield(y,K,1,1);else if(t==='W')o+=shield(y,W,0,0)}
+ return o}
+const SH={W:19,X:27,M:11,T:6,N:5};
+function stripes(list,ringSW){let tot=0,parts=[];for(const t of list){if(t==='g'){tot+=8;continue}if(t[0]==='r'||t[0]==='R')continue;const h=SH[t[0]]||5;parts.push([tot,h,t.endsWith('w')?W:K]);tot+=h+5}tot-=5;
+ const bottom=list.some(t=>t[0]==='R')||list.every(t=>'WXM'.includes(t[0])||t==='g')?152:128,top=bottom-tot;let o='';
+ for(const[p,h,c]of parts)o+=`<rect x="3" y="${top+p}" width="94" height="${h}" fill="${c}"/>`;
+ const r=list.find(t=>t[0]==='r'||t[0]==='R');
+ if(r){const big=r[0]==='R',c=r.endsWith('w')?W:K,sw=big?(ringSW||10):5,rad=big?(ringSW?18:22):17;o=`<circle cx="50" cy="${top-rad+sw/2+1}" r="${rad}" fill="none" stroke="${c}" stroke-width="${sw}"/>`+o}
+ return o}
+function navyChev(list){let o='',y=62;for(const t of list){const c=t.endsWith('w')?W:K,sw=t.startsWith('t')?3:7;o+=chev(y,c,sw,6,94,30);y+=sw===3?9:13}return o}
+function adm(n){let o=`<g fill="none" stroke="${K}" stroke-width="3"><path d="M37,40 L35,26 L43,33 L50,22 L57,33 L65,26 L63,40 Z" fill="${K}"/><path d="M50,22 V15 M46,18 H54"/><path d="M50,44 V70 M42,50 H58 M37,62 Q50,76 63,62"/><circle cx="50" cy="45" r="3"/></g>`;
+ const pos={1:[[50,104]],2:[[34,104],[66,104]],3:[[50,94],[34,120],[66,120]],4:[[50,88],[31,110],[69,110],[50,132]]}[n];for(const[x,y]of pos)o+=star(x,y,11);return o}
+
+const CAT={gen:'Officiers généraux',sup:'Officiers supérieurs',sub:'Officiers subalternes',so:'Sous-officiers',vol:'Volontaires'};
+const BR={T:{n:'Terre',c:'#4b5a2a'},A:{n:'Air',c:'#2e5d8f'},M:{n:'Marine',c:'#1d2b4a'}};
+const G=[];const add=(b,id,name,nl,ab,nato,cat,draw,alt)=>G.push({b,id:b+id,name,nl,ab,nato,cat,draw,alt:alt||[]});
+// Terre
+[['OF9','Général','Generaal','Gen','OF-9','gen',{k:'gen',n:4}],['OF8','Lieutenant général','Luitenant-generaal','Lt Gen','OF-8','gen',{k:'gen',n:3}],['OF7','Général-major','Generaal-majoor','Gen Maj','OF-7','gen',{k:'gen',n:2}],['OF6','Général de brigade','Brigadegeneraal','Bde Gen','OF-6','gen',{k:'gen',n:1}],
+['OF5','Colonel','Kolonel','Col','OF-5','sup',{k:'sup',n:3}],['OF4','Lieutenant-colonel','Luitenant-kolonel','Lt Col','OF-4','sup',{k:'sup',n:2}],['OF3b','Major','Majoor','Maj','OF-3','sup',{k:'sup',n:1}],
+['OF3a','Capitaine-commandant','Kapitein-commandant','Cdt','OF-3','sub',{k:'cdt'}],['OF2','Capitaine','Kapitein','Capt','OF-2','sub',{k:'sub',n:3}],['OF1b','Lieutenant','Luitenant','Lt','OF-1','sub',{k:'sub',n:2}],['OF1a','Sous-lieutenant','Onderluitenant','SLt','OF-1','sub',{k:'sub',n:1}],
+['OR9b','Adjudant-major','Adjudant-majoor','Adjt Maj','OR-9','so',{i:['c','c','c','g','S2']}],['OR9a','Adjudant-chef','Adjudant-chef','Adjt Chef','OR-9','so',{i:['c','c','c','g','S1']}],['OR8','Adjudant','Adjudant','Adjt','OR-8','so',{i:['c','c','c','g','c','c','st']}],['OR7','Premier sergent-major','Eerste sergeant-majoor','1Sgt Maj','OR-7','so',{i:['c','c','c','g','c','c']}],['OR6b','Premier sergent-chef','Eerste sergeant-chef','1Sgt Chef','OR-6','so',{i:['c','c','g','T']}],['OR6a','Premier sergent','Eerste sergeant','1Sgt','OR-6','so',{i:['c','c','g','c','c']}],['OR5','Sergent','Sergeant','Sgt','OR-5','so',{i:['c','g','c','c']}],
+['OR4b','Premier caporal-chef','Eerste korporaal-chef','1Cpl Chef','OR-4','vol',{i:['c','c','W']}],['OR4a','Caporal-chef','Korporaal-chef','Cpl Chef','OR-4','vol',{i:['c','c','w']}],['OR3','Caporal','Korporaal','Cpl','OR-3','vol',{i:['c','c']}],['OR2','Premier soldat','Eerste soldaat','1Sdt','OR-2','vol',{i:['c']}],['OR1','Soldat','Soldaat','Sdt','OR-1','vol',{i:[]}]
+].forEach(r=>add('T',...r));
+// Air
+const av=' d\'aviation',avn=' van het vliegwezen';
+[['OF9','Général','Generaal','Gen','OF-9','gen',['M','M','M','M','X','X']],['OF8','Lieutenant général','Luitenant-generaal','Lt Gen','OF-8','gen',['M','M','M','X','X']],['OF7','Général-major','Generaal-majoor','Gen Maj','OF-7','gen',['M','M','X','X']],['OF6','Général de brigade','Brigadegeneraal','Bde Gen','OF-6','gen',['M','X','X']],
+['OF5','Colonel','Kolonel','Col','OF-5','sup',['M','M','M','W']],['OF4','Lieutenant-colonel','Luitenant-kolonel','Lt Col','OF-4','sup',['M','M','W']],['OF3b','Major','Majoor','Maj','OF-3','sup',['M','W']],
+['OF3a','Capitaine-commandant','Kapitein-commandant','Cdt','OF-3','sub',['R','W','W','W']],['OF2','Capitaine','Kapitein','Capt','OF-2','sub',['W','W','W']],['OF1b','Lieutenant','Luitenant','Lt','OF-1','sub',['W','W']],['OF1a','Sous-lieutenant','Onderluitenant','SLt','OF-1','sub',['W']]
+].forEach(([id,n,nl,ab,na,c,s])=>add('A',id,n+av,nl+avn,ab,na,c,{s,ring:7},[n,n+' aviateur']));
+[['OR9b','Adjudant-major','Adjudant-majoor','Adjt Maj','OR-9','so',['r','M','N','N']],['OR9a','Adjudant-chef','Adjudant-chef','Adjt Chef','OR-9','so',['r','M','N']],['OR8','Adjudant','Adjudant','Adjt','OR-8','so',['r','M']],['OR7','Premier sergent-major','Eerste sergeant-majoor','1Sgt Maj','OR-7','so',['N','N','N','g','N','N']],['OR6b','Premier sergent-chef','Eerste sergeant-chef','1Sgt Chef','OR-6','so',['N','N','g','N','g','N','N']],['OR6a','Premier sergent','Eerste sergeant','1Sgt','OR-6','so',['N','N','g','N','N']],['OR5','Sergent','Sergeant','Sgt','OR-5','so',['N','g','N','N']],
+['OR4b','Premier caporal-chef','Eerste korporaal-chef','1Cpl Chef','OR-4','vol',['Nw','N','Nw','N']],['OR4a','Caporal-chef','Korporaal-chef','Cpl Chef','OR-4','vol',['N','Nw','N']],['OR3','Caporal','Korporaal','Cpl','OR-3','vol',['N','N']],['OR2','Premier soldat','Eerste soldaat','1Sdt','OR-2','vol',['N']],['OR1','Soldat','Soldaat','Sdt','OR-1','vol',[]]
+].forEach(([id,n,nl,ab,na,c,s])=>add('A',id,n,nl,ab,na,c,{s}));
+// Marine
+[['OF9','Amiral','Admiraal','ADM','OF-9','gen',{adm:4}],['OF8','Vice-amiral','Viceadmiraal','VAM','OF-8','gen',{adm:3}],['OF7','Amiral de division','Divisieadmiraal','DAM','OF-7','gen',{adm:2}],['OF6','Amiral de flottille','Flottieljeadmiraal','ADF','OF-6','gen',{adm:1}],
+['OF5','Capitaine de vaisseau','Kapitein-ter-zee','CPV','OF-5','sup',{s:['R','W','W','W','W']}],['OF4','Capitaine de frégate','Fregatkapitein','CPF','OF-4','sup',{s:['R','W','T','W','W']}],['OF3b','Capitaine de corvette','Korvetkapitein','CPC','OF-3','sup',{s:['R','W','W','W']}],
+['OF3a','Lieutenant de vaisseau de 1re classe','Luitenant-ter-zee 1e klasse','1LV','OF-3','sub',{s:['R','W','T','W']}],['OF2','Lieutenant de vaisseau','Luitenant-ter-zee','LDV','OF-2','sub',{s:['R','W','W']}],['OF1b','Enseigne de vaisseau','Vaandrig-ter-zee','EDV','OF-1','sub',{s:['R','W','T']}],['OF1a','Enseigne de vaisseau de 2e classe','Vaandrig-ter-zee 2e klasse','2EV','OF-1','sub',{s:['R','W']}],
+['OR9b','Maître principal-chef','Oppermeester-chef','MPC','OR-9','so',{s:['r','M','N','N']}],['OR9a','Maître principal','Oppermeester','1MP','OR-9','so',{s:['r','M','N']}],['OR8','Premier maître-chef','Eerste meester-chef','1MC','OR-8','so',{s:['r','M']}],['OR7','Premier maître','Eerste meester','1MR','OR-7','so',{c:['C','C','C']}],['OR6b','Maître-chef','Meester-chef','MTC','OR-6','so',{c:['C','t','C']}],['OR6a','Maître','Meester','MTR','OR-6','so',{c:['C','C']}],['OR5','Second maître','Tweede meester','2MR','OR-5','so',{c:['C']}],
+['OR4b','Premier quartier-maître-chef','Eerste kwartiermeester-chef','1QC','OR-4','vol',{s:['rw','Mw']}],['OR4a','Quartier-maître-chef','Kwartiermeester-chef','QMC','OR-4','vol',{c:['Cw','Cw','Cw']}],['OR3','Quartier-maître','Kwartiermeester','QM','OR-3','vol',{c:['Cw','Cw']}],['OR2','Premier matelot','Eerste matroos','1MT','OR-2','vol',{c:['Cw']}],['OR1','Matelot','Matroos','MAT','OR-1','vol',{c:[]}]
+].forEach(r=>add('M',...r));
+
+function svg(g){const d=g.draw;let inner;
+ if(g.b==='T')inner=land(d);else if(d.adm)inner=adm(d.adm);else if(d.c)inner=navyChev(d.c);else inner=stripes(d.s,d.ring);
+ return wrap(inner,BR[g.b].c).replace('role="img"',`role="img" aria-label="Insigne"`)}
+
+// normalisation des réponses
+const norm=s=>' '+s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’`]/g,"'").replace(/[^a-z0-9']+/g,' ').replace(/'/g,' ').trim()+' ';
+const canon=s=>norm(s).replace(/ (1er|1re|1ere|1e|premiere) /g,' premier ').replace(/ (2e|2eme|deuxieme|seconde|2nde) classe /g,' 2 classe ').replace(/ (1|premier) classe /g,' premier classe ').replace(/ d aviation /g,' ').replace(/ aviateur /g,' ').replace(/\s+/g,' ').trim();
+const names=g=>[g.name,...g.alt].map(canon);
+const lev=(a,b)=>{const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return m[b.length]};
+
+// état
+let st={};try{st=JSON.parse(localStorage.getItem('bgq1')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('bgq1',JSON.stringify(st))}catch(e){}};
+let cfg={b:'T',cats:['gen','sup','sub','so','vol'],dir:'txt',lb:'T',hide:false};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('bgq1cfg')||'{}'))}catch(e){}
+const saveCfg=()=>{try{localStorage.setItem('bgq1cfg',JSON.stringify(cfg))}catch(e){}};
+let ses={ok:0,ko:0,streak:0},cur=null,last=null,done=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const chips=(el,items,isOn,onClick,cls)=>{el.innerHTML=items.map(([v,l])=>`<button class="chip ${cls?cls(v):''}" data-v="${v}" aria-pressed="${isOn(v)}">${l}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b)onClick(b.dataset.v)}};
+function drawSettings(){
+ chips($('brQ'),[['T','Terre'],['A','Air'],['M','Marine'],['X','Toutes mélangées']],v=>cfg.b===v,v=>{cfg.b=v;saveCfg();drawSettings();next()},v=>v);
+ chips($('catQ'),Object.entries(CAT),v=>cfg.cats.includes(v),v=>{const i=cfg.cats.indexOf(v);if(i>=0){if(cfg.cats.length>1)cfg.cats.splice(i,1)}else cfg.cats.push(v);saveCfg();drawSettings();next()});
+ chips($('dirQ'),[['txt','Insigne → je tape le nom'],['pick','Nom → je choisis l\'insigne']],v=>cfg.dir===v,v=>{cfg.dir=v;saveCfg();drawSettings();next()});
+}
+const pool=()=>G.filter(g=>(cfg.b==='X'||g.b===cfg.b)&&cfg.cats.includes(g.cat));
+const wt=g=>{const s=st[g.id]||{ok:0,ko:0};return Math.max(.4,1+s.ko*2-s.ok*.5)};
+function choose(){const p=pool().filter(g=>g!==last);const arr=p.length?p:pool();let t=arr.reduce((a,g)=>a+wt(g),0)*Math.random();for(const g of arr){t-=wt(g);if(t<=0)return g}return arr[0]}
+function stats(){$('sOk').textContent=ses.ok;$('sKo').textContent=ses.ko;$('sStreak').textContent=ses.streak;$('sRev').textContent=G.filter(g=>{const s=st[g.id];return s&&s.ko>s.ok}).length}
+const badge=g=>`<span class="badge" style="background:${BR[g.b].c}">${BR[g.b].n}</span>`;
+const meta=g=>`${esc(g.nl)} · ${esc(g.ab)} · ${g.nato} · ${CAT[g.cat]} · Composante ${BR[g.b].n}`;
+function rec(g,ok){const s=st[g.id]||(st[g.id]={ok:0,ko:0});ok?s.ok++:s.ko++;save();ok?(ses.ok++,ses.streak++):(ses.ko++,ses.streak=0);stats()}
+
+function next(){cur=choose();last=cur;done=false;const fb=$('fb');fb.className='fb';fb.innerHTML='';
+ if(cfg.dir==='txt'){
+  $('stage').innerHTML=badge(cur)+svg(cur).replace('<svg','<svg class="big"');
+  $('qTitle').textContent='Quel est ce grade ?';$('qSub').textContent='Tape le nom du grade puis Entrée. Majuscules, accents et tirets n\'ont pas d\'importance.';
+  $('qBody').innerHTML=`<form class="ans" id="f"><input id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex. Premier sergent" aria-label="Ta réponse"><button class="btn">Valider</button></form><div class="row"><button class="btn ghost" id="hintB" type="button">Indice</button><button class="btn ghost" id="skip" type="button">Je ne sais pas</button></div><div class="hint" id="hint"></div>`;
+  $('f').onsubmit=e=>{e.preventDefault();done?next():check($('inp').value)};
+  $('hintB').onclick=()=>{$('hint').textContent=`${CAT[cur.cat]} · rang OTAN ${cur.nato} · ${cur.name.split(/[ -]/).map(w=>w[0]+'…').join(' ')}`};
+  $('skip').onclick=()=>done?next():check('');
+  $('inp').focus();
+ }else{
+  const same=G.filter(g=>g.b===cur.b&&g!==cur&&g.draw.i?.length!==0&&!(g.draw.s&&!g.draw.s.length)&&!(g.draw.c&&!g.draw.c.length));
+  const sh=a=>a.sort(()=>Math.random()-.5),sc=sh(same.filter(g=>g.cat===cur.cat)),oc=sh(same.filter(g=>g.cat!==cur.cat)),dis=[...sc.slice(0,2),...oc];const opts=sh([cur,...dis.slice(0,3)]);
+  $('stage').innerHTML=badge(cur)+`<div class="prompt">${esc(cur.name)}</div>`;
+  $('qTitle').textContent='Quel est son insigne ?';$('qSub').textContent='Clique sur l\'insigne qui correspond à ce grade.';
+  $('qBody').innerHTML=`<div class="picks">${opts.map(g=>`<button class="pick" data-id="${g.id}" aria-label="Choix">${svg(g)}</button>`).join('')}</div><div class="row"><button class="btn ghost" id="nx" type="button">Suivant →</button></div>`;
+  $('qBody').querySelector('.picks').onclick=e=>{const b=e.target.closest('.pick');if(!b||done)return;done=true;const ok=b.dataset.id===cur.id;
+   $('qBody').querySelectorAll('.pick').forEach(p=>{if(p.dataset.id===cur.id)p.classList.add('good');else if(p===b)p.classList.add('bad')});
+   rec(cur,ok);const picked=G.find(g=>g.id===b.dataset.id);
+   show(ok,ok?'Exact !':'Raté',ok?'':`Tu as choisi l'insigne de <b>${esc(picked.name)}</b>.`)};
+  $('nx').onclick=next;
+ }}
+function show(ok,title,extra){const fb=$('fb');fb.className='fb '+(ok?'ok':'ko');fb.innerHTML=`<b class="big">${title}</b>${cfg.dir==='txt'||!ok?`<div>${esc(cur.name)}</div>`:''}<div class="meta">${meta(cur)}</div>${extra?`<div style="margin-top:6px">${extra}</div>`:''}<div class="meta" style="margin-top:6px">Entrée ou « Suivant » pour continuer</div>`}
+function check(v){const a=canon(v);if(!a&&v.trim()){return}done=true;const list=names(cur);let ok=list.includes(a),extra='';
+ if(!ok&&a&&list.some(n=>n.length>6&&lev(a,n)<=1)){ok=true;extra='Accepté, mais attention à l\'orthographe.'}
+ if(!ok&&a){const o=G.find(g=>g.b===cur.b&&g!==cur&&names(g).includes(a));if(o)extra=`« ${esc(o.name)} » existe bien, mais son insigne est différent.`}
+ rec(cur,ok);show(ok,ok?'Correct !':(a?'Faux':'Réponse'),extra);
+ const inp=$('inp');inp.readOnly=true;$('f').querySelector('button').textContent='Suivant →';$('f').querySelector('button').focus()}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&done&&cfg.dir==='pick'&&$('pQuiz').style.display!=='none'){e.preventDefault();next()}});
+$('reset').onclick=()=>{st={};save();ses={ok:0,ko:0,streak:0};stats()};
+
+// Liste
+function drawList(){
+ chips($('brL'),[['T','Terre'],['A','Air'],['M','Marine'],['X','Comparer les 3']],v=>cfg.lb===v,v=>{cfg.lb=v;saveCfg();drawList()},v=>v);
+ $('hide').setAttribute('aria-pressed',cfg.hide);
+ const out=$('listOut');
+ if(cfg.lb!=='X'){out.innerHTML=Object.entries(CAT).map(([c,l])=>{const gs=G.filter(g=>g.b===cfg.lb&&g.cat===c);return `<div class="sect">${l}</div><div class="lgrid">${gs.map(g=>`<div class="gcard ${cfg.hide?'hid':''}">${svg(g)}<h3>${esc(g.name)}</h3><div class="nl">${esc(g.nl)}</div><div class="tg">${esc(g.ab)} · ${g.nato}</div></div>`).join('')}</div>`}).join('');
+  out.querySelectorAll('.gcard.hid').forEach(c=>c.onclick=()=>c.classList.remove('hid'))}
+ else{const codes=[...new Set(G.map(g=>g.nato))];
+  out.innerHTML=`<div class="scroll"><table class="cmp ${cfg.hide?'hid':''}"><thead><tr><th>OTAN</th><th>Terre</th><th>Air</th><th>Marine</th></tr></thead><tbody>${codes.map(n=>`<tr><td class="n">${n}</td>${['T','A','M'].map(b=>`<td>${G.filter(g=>g.b===b&&g.nato===n).map(g=>`<div class="mini">${svg(g)}<span>${esc(g.name)}</span></div>`).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  out.querySelectorAll('.cmp.hid .mini').forEach(m=>m.onclick=()=>m.querySelector('span').style.filter='none')}}
+$('hide').onclick=()=>{cfg.hide=!cfg.hide;saveCfg();drawList()};
+
+const tab=t=>{$('pQuiz').style.display=t==='q'?'block':'none';$('pList').style.display=t==='l'?'block':'none';$('tQuiz').setAttribute('aria-selected',t==='q');$('tList').setAttribute('aria-selected',t==='l');if(t==='l')drawList();else if(cfg.dir==='txt'&&!done)$('inp')?.focus()};
+$('tQuiz').onclick=()=>tab('q');$('tList').onclick=()=>tab('l');
+drawSettings();stats();next();
+}
+</script>
+</body>
+</html>
